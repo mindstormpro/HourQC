@@ -11,7 +11,7 @@ from sklearn.model_selection import train_test_split
 print("hello from HourQC!")
 
 fullData: DataFrame = pd.read_csv("train.csv")
-testData: DataFrame = pd.read_csv("test.csv")
+realTestData: DataFrame = pd.read_csv("test.csv")
 
 
 cols = [
@@ -85,17 +85,18 @@ cols = [
     "author_prior_projects",
     "author_account_age_years"
 ]
-
+testData = realTestData
 print("Converting Bools...")
-
 for column in ["is_multiplayer", "mentions_ai_api", "is_clone_or_tutorial", "is_mobile_responsive", "has_custom_domain", "url_is_live", "has_docs_folder", "has_license", "readme_has_install_instructions", "has_custom_art", "has_database", "has_backend", "has_dockerfile", "has_ci_config", "has_tests"]:
     fullData[column] = fullData[column].fillna(False).astype(int)
+for column in ["is_multiplayer", "mentions_ai_api", "is_clone_or_tutorial", "is_mobile_responsive", "has_custom_domain", "url_is_live", "has_docs_folder", "has_license", "readme_has_install_instructions", "has_custom_art", "has_database", "has_backend", "has_dockerfile", "has_ci_config", "has_tests"]:
+    testData[column] = testData[column].fillna(False).astype(int)
 
 print("Converting Strings...")
-
 for column in ["author_prior_projects", "author_account_age_years", "num_releases", "project_category", "hosting_type", "uses_game_engine", "framework", "primary_language","commit_cadence"]:
     fullData[column] = fullData[column].astype(str).astype("category").cat.codes
-
+for column in ["author_prior_projects", "author_account_age_years", "num_releases", "project_category", "hosting_type", "uses_game_engine", "framework", "primary_language","commit_cadence"]:
+    testData[column] = testData[column].astype(str).astype("category").cat.codes
 
 testData = testData[cols].fillna(0)
 
@@ -130,8 +131,8 @@ testGuesses = numpy.clip(model.predict(testData), 0, 150)
 
 
 output = pd.DataFrame({
-    "project_id": testData["project_id"],
-    "hours_spent": guesses,
+    "project_id": realTestData["project_id"],
+    "hours_spent": testGuesses,
 })
 
 output.to_csv("predictions.csv", index=False)
