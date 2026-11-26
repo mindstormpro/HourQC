@@ -99,7 +99,7 @@ X_train, X_val, y_train, y_val = train_test_split(
     x, y, test_size=0.1, random_state=67
 )
 
-print("running ze model...")
+print("training ze model...")
 
 model = GradientBoostingRegressor(
     n_estimators= 250, 
@@ -107,12 +107,13 @@ model = GradientBoostingRegressor(
     max_depth=6, 
     random_state=67, 
     min_samples_leaf=15, 
-    max_features=0.7, 
-    subsample=0.76,
+    max_features=0.69, 
+    subsample=0.72,
     loss="huber"
 )
 model.fit(X_train, y_train)
 
+print("running ze model")
 
 guesses = numpy.clip(model.predict(X_val), 0, None)
 score = root_mean_squared_log_error(y_val, guesses)
