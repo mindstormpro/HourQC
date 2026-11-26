@@ -6,13 +6,13 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import root_mean_squared_log_error
 from sklearn.model_selection import train_test_split
 
-# apparrently the best depth is 6 :3
+# apparrently the best depth is NOT 6 :(
 print("hello from HourQC!")
 
 fullData = pd.read_csv("train.csv")
 testData = pd.read_csv("test.csv")
 
-# testData = pd.read_csv("test.csv")
+
 cols = ["num_commits", 
     "active_commit_days", 
     "project_span_days", 
@@ -98,7 +98,7 @@ x = fullData[cols].fillna(0)
 y = fullData["hours_spent"].fillna(0)
 
 X_train, X_val, y_train, y_val = train_test_split(
-    x, y, test_size=0.2, random_state=67
+    x, y, test_size=0.1, random_state=67
 )
 
 print("running ze model...")
