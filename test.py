@@ -87,6 +87,8 @@ print("Converting Bools...")
 for column in ["is_multiplayer", "mentions_ai_api", "is_clone_or_tutorial", "is_mobile_responsive", "has_custom_domain", "url_is_live", "has_docs_folder", "has_license", "readme_has_install_instructions", "has_custom_art", "has_database", "has_backend", "has_dockerfile", "has_ci_config", "has_tests"]:
     fullData[column] = fullData[column].fillna(False).astype(int)
 
+print("Converting Strings...")
+
 for column in ["author_prior_projects", "author_account_age_years", "num_releases", "project_category", "hosting_type", "uses_game_engine", "framework", "primary_language","commit_cadence"]:
     fullData[column] = fullData[column].astype(str).astype("category").cat.codes
 
