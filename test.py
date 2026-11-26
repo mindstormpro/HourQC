@@ -95,26 +95,27 @@ for column in ["author_prior_projects", "author_account_age_years", "num_release
 x = fullData[cols].fillna(0)
 y = fullData["hours_spent"].fillna(0)
 
-X_train, X_val, y_train, y_val = train_test_split(
-    x, y, test_size=0.1, random_state=67
+X_train, X_val, y_train_log, y_val_log, y_train_raw, y_val_raw = train_test_split(
+    x, numpy.log1p(y), y, test_size=0.1, random_state=67
 )
 
 print("training ze model...")
 
 model = GradientBoostingRegressor(
-    n_estimators= 250, 
-    learning_rate=0.04, 
-    max_depth=6, 
+    n_estimators= 200, 
+    learning_rate=0.03, 
+    max_depth=7, 
     random_state=67, 
-    min_samples_leaf=15, 
+    min_samples_leaf=20, 
     max_features=0.69, 
-    subsample=0.72,
-    loss="huber"
+    subsample=0.7,
+    loss="squared_error"
 )
-model.fit(X_train, y_train)
+
+model.fit(X_train, y_train_log)
 
 print("running ze model")
 
-guesses = numpy.clip(model.predict(X_val), 0, None)
-score = root_mean_squared_log_error(y_val, guesses)
-print("currScore:", root_mean_squared_log_error(y_val, guesses))
+guesses = numpy.expm1(numpy.clip(model.predict(X_val), 0, None))
+score = root_mean_squared_log_error(y_val_raw, guesses)
+print("currScore: ", score)
