@@ -168,6 +168,7 @@ bestStats = None
 with keep.running():
     while True:
         if testStatus[order[currOrderItem]] == False: # this runs on the first iter, then never again.
+            print("running the startup block")
             testStatus[order[currOrderItem]] = True
             score1 = evaluate(1) # some different random_states for consistancy
             score2 = evaluate(2) 
@@ -195,7 +196,7 @@ with keep.running():
             lastScore = avgScore
             bestScore = avgScore
             bestStats = trainData.copy()
-        if direction[order[currOrderItem]] == 0:
+        elif direction[order[currOrderItem]] == 0:
             trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] + changeRate[order[currOrderItem]], 3)
             score1 = evaluate(1) # some different random_states for consistancy
             score2 = evaluate(2) 
