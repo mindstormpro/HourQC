@@ -174,8 +174,9 @@ with keep.running():
             score3 = evaluate(3)
             score4 = evaluate(4)
             score5 = evaluate(67) # my normal random_state
-            print("-----------------------------------------------------")
             avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+            print("avg: ", avgScore) 
+            print("-----------------------------------------------------")
             lastScore = avgScore
             trainData[order[currOrderItem]] += changeRate[order[currOrderItem]]
             score1 = evaluate(1) # some different random_states for consistancy
@@ -183,8 +184,9 @@ with keep.running():
             score3 = evaluate(3)
             score4 = evaluate(4)
             score5 = evaluate(67) # my normal random_state
-            print("-----------------------------------------------------")
             avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+            print("avg: ", avgScore)
+            print("-----------------------------------------------------")
             if lastScore > avgScore:
                 direction[order[currOrderItem]] = 1 # good! :3
             else:
@@ -200,8 +202,9 @@ with keep.running():
             score3 = evaluate(3)
             score4 = evaluate(4)
             score5 = evaluate(67) # my normal random_state
-            print("-----------------------------------------------------")
             avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+            print("avg: ", avgScore) 
+            print("-----------------------------------------------------")
             if lastScore > avgScore:
                 direction[order[currOrderItem]] = 1 # good! :3
             else:
@@ -217,8 +220,9 @@ with keep.running():
         score3 = evaluate(3)
         score4 = evaluate(4)
         score5 = evaluate(67) # my normal random_state
-        print("-----------------------------------------------------")
         avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+        print("avg: ", avgScore) 
+        print("-----------------------------------------------------")
         if avgScore > lastScore:
             trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] - (changeRate[order[currOrderItem]] * direction[order[currOrderItem]]), 3)
             direction[order[currOrderItem]] = 0
