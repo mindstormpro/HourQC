@@ -1,17 +1,18 @@
 import pandas as pd
 import numpy
+from wakepy import keep
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import root_mean_squared_log_error
 from sklearn.model_selection import train_test_split
 
 trainData = {
-    "n_estimators": 260,
-    "learning_rate": 0.05,
+    "n_estimators": 200,
+    "learning_rate": 0.03,
     "max_depth": 7,
-    "min_samples_leaf": 25,
-    "subsample": 0.65,
-    "max_features": 0.66
+    "min_samples_leaf": 20,
+    "subsample": 0.69,
+    "max_features": 0.7
 }
 changeRate = {
     "n_estimators": 15,
@@ -22,12 +23,12 @@ changeRate = {
     "max_features": 0.01
 }
 direction = {
-    "n_estimators": 2,
-    "learning_rate": 2,
-    "max_depth": 2,
-    "min_samples_leaf": 2,
-    "subsample": 2,
-    "max_features": 2
+    "n_estimators": 0,
+    "learning_rate": 0,
+    "max_depth": 0,
+    "min_samples_leaf": 0,
+    "subsample": 0,
+    "max_features": 0
 }
 testStatus = {
     "n_estimators": False,
@@ -159,73 +160,84 @@ def evaluate(random_state):
     print(f"scr: {score}, stat: nest{trainData['n_estimators']}, lrnr{trainData['learning_rate']}, maxd{trainData['max_depth']}, msl{trainData['min_samples_leaf']}, mf{trainData['max_features']}, subs{trainData['subsample']}")
     return score
 
+passes = 6
+
 lastScore = 0
 bestScore = 1000000000
 bestStats = None
-
-while True:
-    if testStatus[order[currOrderItem]] == False: # this runs on the first iter, then never again.
-        testStatus[order[currOrderItem]] = True
+with keep.running():
+    while True:
+        if testStatus[order[currOrderItem]] == False: # this runs on the first iter, then never again.
+            testStatus[order[currOrderItem]] = True
+            score1 = evaluate(1) # some different random_states for consistancy
+            score2 = evaluate(2) 
+            score3 = evaluate(3)
+            score4 = evaluate(4)
+            score5 = evaluate(67) # my normal random_state
+            print("-----------------------------------------------------")
+            avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+            lastScore = avgScore
+            trainData[order[currOrderItem]] += changeRate[order[currOrderItem]]
+            score1 = evaluate(1) # some different random_states for consistancy
+            score2 = evaluate(2) 
+            score3 = evaluate(3)
+            score4 = evaluate(4)
+            score5 = evaluate(67) # my normal random_state
+            print("-----------------------------------------------------")
+            avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+            if lastScore > avgScore:
+                direction[order[currOrderItem]] = 1 # good! :3
+            else:
+                trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] - changeRate[order[currOrderItem]], 3)
+                direction[order[currOrderItem]] = -1 # not good :(
+            lastScore = avgScore
+            bestScore = avgScore
+            bestStats = trainData.copy()
+        if direction[order[currOrderItem]] == 0:
+            trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] + changeRate[order[currOrderItem]], 3)
+            score1 = evaluate(1) # some different random_states for consistancy
+            score2 = evaluate(2) 
+            score3 = evaluate(3)
+            score4 = evaluate(4)
+            score5 = evaluate(67) # my normal random_state
+            print("-----------------------------------------------------")
+            avgScore = (score1 + score2 + score3 + score4 + score5) / 5
+            if lastScore > avgScore:
+                direction[order[currOrderItem]] = 1 # good! :3
+            else:
+                trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] - changeRate[order[currOrderItem]], 3)
+                direction[order[currOrderItem]] = -1 # not good :(
+            if avgScore < bestScore:
+                bestScore = avgScore
+                bestStats = trainData.copy()
+            lastScore = avgScore
+        trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] + (changeRate[order[currOrderItem]] * direction[order[currOrderItem]]), 3)
         score1 = evaluate(1) # some different random_states for consistancy
         score2 = evaluate(2) 
         score3 = evaluate(3)
         score4 = evaluate(4)
         score5 = evaluate(67) # my normal random_state
+        print("-----------------------------------------------------")
         avgScore = (score1 + score2 + score3 + score4 + score5) / 5
-        lastScore = avgScore
-        trainData[order[currOrderItem]] += changeRate[order[currOrderItem]]
-        score1 = evaluate(1) # some different random_states for consistancy
-        score2 = evaluate(2) 
-        score3 = evaluate(3)
-        score4 = evaluate(4)
-        score5 = evaluate(67) # my normal random_state
-        avgScore = (score1 + score2 + score3 + score4 + score5) / 5
-        if lastScore > avgScore:
-            direction[order[currOrderItem]] = 1 # good! :3
-        else:
-            trainData[order[currOrderItem]] -= changeRate[order[currOrderItem]]
-            direction[order[currOrderItem]] = -1 # not good :(
-        lastScore = avgScore
-        bestScore = avgScore
-        bestStats = trainData.copy()
-    if direction[order[currOrderItem]] == 2:
-        trainData[order[currOrderItem]] += changeRate[order[currOrderItem]]
-        score1 = evaluate(1) # some different random_states for consistancy
-        score2 = evaluate(2) 
-        score3 = evaluate(3)
-        score4 = evaluate(4)
-        score5 = evaluate(67) # my normal random_state
-        avgScore = (score1 + score2 + score3 + score4 + score5) / 5
-        if lastScore > avgScore:
-            direction[order[currOrderItem]] = 1 # good! :3
-        else:
-            trainData[order[currOrderItem]] -= changeRate[order[currOrderItem]]
-            direction[order[currOrderItem]] = -1 # not good :(
-        if avgScore < bestScore:
+        if avgScore > lastScore:
+            trainData[order[currOrderItem]] = round(trainData[order[currOrderItem]] - (changeRate[order[currOrderItem]] * direction[order[currOrderItem]]), 3)
+            direction[order[currOrderItem]] = 0
+            testStatus[order[currOrderItem]] = False
+            print(f"just finished {order[currOrderItem]}!")
+            currOrderItem += 1
+            if currOrderItem == len(order):
+                passes -= 1
+                if passes == 0:
+                    break
+                    print("done with loop!")
+                currOrderItem = 0
+                print("finished a pass!")
+                order.append(order.pop(0))
+            testStatus[order[currOrderItem]] = True
+        elif avgScore < bestScore:
             bestScore = avgScore
             bestStats = trainData.copy()
         lastScore = avgScore
-    trainData[order[currOrderItem]] += changeRate[order[currOrderItem]] * direction[order[currOrderItem]]
-    score1 = evaluate(1) # some different random_states for consistancy
-    score2 = evaluate(2) 
-    score3 = evaluate(3)
-    score4 = evaluate(4)
-    score5 = evaluate(67) # my normal random_state
-    avgScore = (score1 + score2 + score3 + score4 + score5) / 5
-    if avgScore > lastScore:
-        trainData[order[currOrderItem]] -= changeRate[order[currOrderItem]] * direction[order[currOrderItem]]
-        direction[order[currOrderItem]] = direction[order[currOrderItem]] * -1
-        testStatus[order[currOrderItem]] = False
-        print(f"just finished {order[currOrderItem]}!")
-        currOrderItem += 1
-        if currOrderItem == len(order):
-            break
-            print("done with loop!")
-        testStatus[order[currOrderItem]] = True
-    elif avgScore < bestScore:
-        bestScore = avgScore
-        bestStats = trainData.copy()
-    lastScore = avgScore
 
 print(f"------- BEST SCORE: -------{bestScore}\nSTATS: \nnest: {bestStats['n_estimators']} \nlrnr: {bestStats['learning_rate']} \nmaxd: {bestStats['max_depth']} \nmsl: {bestStats['min_samples_leaf']}\n mf: {bestStats['max_features']} \nsubs: {bestStats['subsample']}")
 
