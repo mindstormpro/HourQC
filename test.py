@@ -1,4 +1,5 @@
 import pandas as pd
+import lightgbm as lgbm
 import numpy
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import GradientBoostingRegressor
@@ -11,12 +12,13 @@ print("hello from HourQC!")
 fullData = pd.read_csv("train.csv")
 
 
-cols = ["num_commits", 
+cols = [
+    "num_commits", 
     "active_commit_days", 
     "project_span_days", 
     "pct_commits_weekend", 
     "pct_commits_late_night", 
-    "commit_cadence",
+#    "commit_cadence",
     "lines_added_total", 
     "lines_deleted_total", 
     "churn_ratio",  
@@ -33,11 +35,11 @@ cols = ["num_commits",
     "num_directories",
     "max_dir_depth",
     "num_languages",
-    "primary_language",
+#    "primary_language",
     "pct_primary_language",
     "num_dependencies",
-    "framework",
-    "uses_game_engine",
+#    "framework",
+#    "uses_game_engine",
     "has_tests", 
     "num_test_files",
     "has_ci_config", 
@@ -60,55 +62,64 @@ cols = ["num_commits",
     "has_license",
     "has_docs_folder",
     "url_is_live",
-    "hosting_type",
+#    "hosting_type",
     "page_weight_kb", 
     "num_js_files_loaded",
     "num_internal_pages",
     "is_mobile_responsive",
     "has_custom_domain",
-    "load_time_ms",
+#    "load_time_ms",
     "description_word_count",
-    "project_category",
+#    "project_category",
     "is_multiplayer",
     "mentions_ai_api",
     "is_clone_or_tutorial",
     "stars",
-    "forks",
-    "num_issues",
-    "num_pull_requests",
+#    "forks",
+#    "num_issues",
+#    "num_pull_requests",
     "num_releases",
     "is_forked_from_template",
-    "author_prior_projects",
-    "author_account_age_years"
+#    "author_prior_projects",
+#    "author_account_age_years"
 ]
 
 print("Converting Bools...")
-
 for column in ["is_multiplayer", "mentions_ai_api", "is_clone_or_tutorial", "is_mobile_responsive", "has_custom_domain", "url_is_live", "has_docs_folder", "has_license", "readme_has_install_instructions", "has_custom_art", "has_database", "has_backend", "has_dockerfile", "has_ci_config", "has_tests"]:
     fullData[column] = fullData[column].fillna(False).astype(int)
-
+    
+stringKeys: dict[str, list[str]] = {}
+ 
 print("Converting Strings...")
-
 for column in ["author_prior_projects", "author_account_age_years", "num_releases", "project_category", "hosting_type", "uses_game_engine", "framework", "primary_language","commit_cadence"]:
-    fullData[column] = fullData[column].astype(str).astype("category").cat.codes
+    if column in cols:
+        colSlotNum = 0
+        for colSlotData in fullData[column]:
+            if not stringKeys[column]:
+                stringKeys[column] = []
+            if not colSlotData in stringKeys[column]:
+                stringKeys.append(fullData[column][colSlotNum])
+            fullData.loc[column, colSlotNum] = stringKeys[column].index(fullData[column][colSlotNum])
+            colSlotNum += 1
+
 
 x = fullData[cols].fillna(0)
 y = fullData["hours_spent"].fillna(0)
 
 X_train, X_val, y_train_log, y_val_log, y_train_raw, y_val_raw = train_test_split(
-    x, numpy.log1p(y), y, test_size=0.1, random_state=67
+    x, numpy.log1p(y), y, test_size=0.05, random_state=67
 )
 
 print("training ze model...")
 
 model = GradientBoostingRegressor(
-    n_estimators= 200, 
-    learning_rate=0.03, 
+    n_estimators= 215, 
+    learning_rate=0.039, 
     max_depth=7, 
     random_state=67, 
     min_samples_leaf=20, 
-    max_features=0.69, 
-    subsample=0.7,
+    max_features=0.64, 
+    subsample=0.8,
     loss="squared_error"
 )
 
