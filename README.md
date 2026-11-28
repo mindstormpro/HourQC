@@ -11,3 +11,7 @@ Current Best Score: 0.6607037393938242 with:
     max_features=0.69, 
     subsample=0.8,
     loss="squared_error"
+
+Just run the file `predict.py` like any other python file, it'll read the `test.csv` and `train.csv` in the current working directory (realistically the same directory the script is in), and it'll put it's predictions in `predictions.csv`!
+
+Made by Elio :3
