@@ -6,6 +6,7 @@ from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.metrics import root_mean_squared_log_error
 from sklearn.model_selection import train_test_split
 
+
 # apparrently the best depth is NOT 6 :(
 print("hello from HourQC!")
 
@@ -116,17 +117,20 @@ X_train, X_val, y_train_log, y_val_log, y_train_raw, y_val_raw = train_test_spli
 print("training ze model...")
 
 model = lgbm.LGBMRegressor(
-    n_estimators= 250, 
-    learning_rate=0.036, 
-    max_depth=6, 
+    n_estimators= 275, 
+    learning_rate=0.03, 
+    max_depth=9, 
     random_state=67, 
-    num_leaves=33, 
-    colsample_bytree=0.64,
-    subsample=0.8,
-    subsample_freq=1
+    num_leaves=32, 
+    colsample_bytree=0.50,
+    subsample=0.85,
+    subsample_freq=1,
+    min_child_samples=30,
+    objective="regression",
+    min_split_gain=0.03
     #loss="squared_error"
 )
-
+# those stats get 6284
 model.fit(X_train, y_train_log)
 
 print("running ze model")
