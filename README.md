@@ -15,3 +15,11 @@ Current Best Score: 0.6607037393938242 with:
 Just run the file `predict.py` like any other python file, it'll read the `test.csv` and `train.csv` in the current working directory (realistically the same directory the script is in), and it'll put it's predictions in `predictions.csv`!
 
 Made by Elio :3
+
+AI Disclosure:
+I used AI to help me understand the KFold concept and how to put two models together via weights, but all the code was hand-typed and created by me except for this chunk:
+```python
+test_preds_log = {
+    key: numpy.zeros(len(testData)) for key in weights
+}
+```
