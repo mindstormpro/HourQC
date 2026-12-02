@@ -158,9 +158,9 @@ def getModels(seed: int = 67):
     }
 
 weights: dict[str, float] = {
-    "lgbm": 0,
-    "hgbr": 0,
-    "catb": 1
+    "lgbm": 0.4,
+    "hgbr": 0.3,
+    "catb": 0.3
 }
 kf = KFold(n_splits=5, shuffle=True, random_state=67)
 oof: dict[str, numpy.ndarray] = {key: numpy.zeros(len(x)) for key in weights}
