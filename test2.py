@@ -1,14 +1,16 @@
 #testing with multiple different models all combined via weights (in progress) :3
 
+from typing import Any
 import pandas as pd
 import lightgbm
 import numpy
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import root_mean_squared_log_error
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, KFold
 
 fullData = pd.read_csv("train.csv")
+
 
 
 cols = [
@@ -83,6 +85,8 @@ cols = [
     "author_account_age_years"
 ]
 
+
+
 print("Converting Bools...")
 for column in ["is_multiplayer", "mentions_ai_api", "is_clone_or_tutorial", "is_mobile_responsive", "has_custom_domain", "url_is_live", "has_docs_folder", "has_license", "readme_has_install_instructions", "has_custom_art", "has_database", "has_backend", "has_dockerfile", "has_ci_config", "has_tests"]:
     fullData[column] = fullData[column].fillna(False).astype(int)
@@ -108,9 +112,11 @@ for column in ["author_prior_projects", "author_account_age_years", "num_release
 x = fullData[cols].fillna(0)
 y = fullData["hours_spent"].fillna(0)
 
-X_train, X_val, y_train_log, y_val_log, y_train_raw, y_val_raw = train_test_split(
-    x, numpy.log1p(y), y, test_size=0.05, random_state=67
-)
+y_log = numpy.log1p(y)
+
+
+def to_hours(log_preds):
+  return numpy.clip(numpy.expm1(numpy.clip(log_preds, 0, None)), 0, 150)
 
 def getModels(seed: int = 67):
     return {
@@ -119,7 +125,7 @@ def getModels(seed: int = 67):
             n_estimators= 275, 
             learning_rate=0.03, 
             max_depth=9, 
-            random_state=67, 
+            random_state=seed, 
             num_leaves=32, 
             colsample_bytree=0.50,
             subsample=0.85,
@@ -141,37 +147,24 @@ def getModels(seed: int = 67):
         )
     }
 
-weights: dict[str, int] = {
-    "lgbm": 0.5,
-    "hgbr": 0.5
+weights: dict[str, float] = {
+    "lgbm": 0.65,
+    "hgbr": 0.35
 }
+kf = KFold(n_splits=5, shuffle=True, random_state=67)
+oof: dict[str, numpy.ndarray] = {key: numpy.zeros(len(x)) for key in weights}
 
-scoreAVGs: dict[str, float] = {
-    "lgbm": 0,
-    "hgbr": 0
-}
+for fold, (train_idx, val_idx) in enumerate(kf.split(x), start=1):
+    x_train, y_train = x.iloc[train_idx], y_log.iloc[train_idx]
+    x_val = x.iloc[val_idx]
+    for key, model in getModels(seed=67+fold).items():
+        if weights[key] == 0:
+            continue
+        model.fit(x_train, y_train)
+        oof[key][val_idx] = model.predict(x_val)
 
-mergedScore: dict[int, float] = {
-    1: 0,
-    2: 0,
-    3: 0,
-    4: 0,
-    5: 0
-}
-i = 0
-while i < 5:
-    i += 1
-    print("iter ", i)
-    for key, model in getModels(i).items():
-        model.fit(X_train, y_train_log)
-        score: float = root_mean_squared_log_error(y_val_raw, numpy.expm1(numpy.clip(model.predict(X_val), 0, None))) 
-        scoreAVGs[key] += score * 0.2
-        mergedScore[i] += score * weights[key]
-print("LightGBM: ", scoreAVGs["lgbm"])
-print("HistGBR: ", scoreAVGs["hgbr"])
-print("Merged 1: ", mergedScore[1])
-print("Merged 2: ", mergedScore[2])
-print("Merged 3: ", mergedScore[3])
-print("Merged 4: ", mergedScore[4])
-print("Merged 5: ", mergedScore[5])
-print("Merged AVG: ", (mergedScore[1] + mergedScore[2] + mergedScore[3] + mergedScore[4] + mergedScore[5]) / 5)
+for key in weights:
+  print(f"{key} Score: {root_mean_squared_log_error(y, to_hours(oof[key]))}")
+
+blended_oof = sum(weights[key] * oof[key] for key in weights)
+print(f"Blended Score: {root_mean_squared_log_error(y, to_hours(blended_oof)):.5f}     :3")

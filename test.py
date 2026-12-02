@@ -2,7 +2,7 @@ import pandas as pd
 import lightgbm as lgbm
 import numpy
 from sklearn.tree import DecisionTreeRegressor
-from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import root_mean_squared_log_error
 from sklearn.model_selection import train_test_split
 
@@ -116,20 +116,38 @@ X_train, X_val, y_train_log, y_val_log, y_train_raw, y_val_raw = train_test_spli
 
 print("training ze model...")
 
-model = lgbm.LGBMRegressor(
-    n_estimators= 275, 
-    learning_rate=0.03, 
-    max_depth=9, 
-    random_state=67, 
-    num_leaves=32, 
-    colsample_bytree=0.50,
-    subsample=0.85,
-    subsample_freq=1,
-    min_child_samples=30,
-    objective="regression",
-    min_split_gain=0.03
-    #loss="squared_error"
-)
+def to_hours(log_preds):
+  return numpy.clip(numpy.expm1(numpy.clip(log_preds, 0, None)), 0, 150)
+
+def getModels(seed: int = 67):
+    return {
+        "lgbm": lightgbm.LGBMRegressor(
+            verbosity=-1,
+            n_estimators= 275, 
+            learning_rate=0.03, 
+            max_depth=9, 
+            random_state=seed, 
+            num_leaves=32, 
+            colsample_bytree=0.50,
+            subsample=0.85,
+            subsample_freq=1,
+            min_child_samples=30,
+            objective="regression",
+            min_split_gain=0.03
+        ),
+        "hgbr": HistGradientBoostingRegressor(
+            max_iter = 200,
+            learning_rate = 0.039, 
+            max_leaf_nodes = 31,
+            max_depth = 8, 
+            max_bins = 41,
+            random_state = seed, 
+            min_samples_leaf = 18, 
+            max_features = 0.61, 
+            loss = "squared_error"  
+        )
+    }
+
 # those stats get 6284
 model.fit(X_train, y_train_log)
 

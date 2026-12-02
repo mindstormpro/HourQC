@@ -1,12 +1,12 @@
 
-from typing import Any
+import lightgbm
 from pandas.core.frame import DataFrame
 import lightgbm as lgbm
 import pandas as pd
 import numpy
-from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import root_mean_squared_log_error
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import KFold
 
 # apparrently the best depth is NOT 6 :(
 print("hello from HourQC!")
@@ -116,47 +116,84 @@ for column in ["author_prior_projects", "author_account_age_years", "num_release
             else:
                 encoded.append(stringKeys[column].index(colSlotData))
         testData[column] = pd.Series(encoded, index=testData.index, dtype="int64")
-#for column in ["author_prior_projects", "author_account_age_years", "num_releases", "project_category", "hosting_type", "uses_game_engine", "framework", "primary_language","commit_cadence"]:
-#    fullData[column] = fullData[column].astype(str).astype("category").cat.codes
-#    testData[column] = testData[column].astype(str).astype("category").cat.codes
-   
+
 
 testData = testData[cols].fillna(0)
 
 x = fullData[cols].fillna(0)
 y = fullData["hours_spent"].fillna(0)
 
-X_train, X_val, y_train_log, y_val_log, y_train_raw, y_val_raw = train_test_split(
-    x, numpy.log1p(y), y, test_size=0.05, random_state=67
-)
+y_log = numpy.log1p(y)
 
 print("training ze model...")
 
-model = lgbm.LGBMRegressor(
-    n_estimators= 275, 
-    learning_rate=0.03, 
-    max_depth=9, 
-    random_state=67, 
-    num_leaves=32, 
-    colsample_bytree=0.50,
-    subsample=0.85,
-    subsample_freq=1,
-    min_child_samples=30,
-    objective="regression",
-    min_split_gain=0.03
-    #loss="squared_error"
-)
+def to_hours(log_preds):
+  return numpy.clip(numpy.expm1(numpy.clip(log_preds, 0, None)), 0, 150)
 
-model.fit(X_train, y_train_log)
+def getModels(seed: int = 67):
+    return {
+        "lgbm": lightgbm.LGBMRegressor(
+            verbosity=-1,
+            n_estimators= 275, 
+            learning_rate=0.03, 
+            max_depth=9, 
+            random_state=seed, 
+            num_leaves=32, 
+            colsample_bytree=0.50,
+            subsample=0.85,
+            subsample_freq=1,
+            min_child_samples=30,
+            objective="regression",
+            min_split_gain=0.03
+        ),
+        "hgbr": HistGradientBoostingRegressor(
+            max_iter = 200,
+            learning_rate = 0.039, 
+            max_leaf_nodes = 31,
+            max_depth = 8, 
+            max_bins = 41,
+            random_state = seed, 
+            min_samples_leaf = 18, 
+            max_features = 0.61, 
+            loss = "squared_error"  
+        )
+    }
+
+weights: dict[str, float] = {
+    "lgbm": 0.65,
+    "hgbr": 0.35
+}
+
+kf = KFold(n_splits=5, shuffle=True, random_state=67)
+oof: dict[str, numpy.ndarray] = {key: numpy.zeros(len(x)) for key in weights}
+
+test_preds_log = {
+    key: numpy.zeros(len(testData)) for key in weights
+}
+
+for fold, (train_idx, val_idx) in enumerate(kf.split(x), start=1):
+    x_train, y_train = x.iloc[train_idx], y_log.iloc[train_idx]
+    x_val = x.iloc[val_idx]
+    for key, model in getModels(seed=67+fold).items():
+        if weights[key] == 0:
+            continue
+        model.fit(x_train, y_train)
+        oof[key][val_idx] = model.predict(x_val)
+        test_preds_log[key] += model.predict(testData) / kf.n_splits
+
 
 print("running ze model...")
 
-guesses = numpy.expm1(numpy.clip(model.predict(X_val), 0, None))
-score = root_mean_squared_log_error(y_val_raw, guesses)
-print("testScore:", score)
+for key in weights:
+  print(f"{key} Score: {root_mean_squared_log_error(y, to_hours(oof[key]))}")
 
-testGuesses = numpy.clip(numpy.expm1(model.predict(testData)), 0, 150)
+blended_oof = sum(weights[key] * oof[key] for key in weights)
+print(f"Blended Score: {root_mean_squared_log_error(y, to_hours(blended_oof)):.5f}     :3")
 
+blended_test_log = sum(
+    weights[key] * test_preds_log[key] for key in weights if weights[key] > 0
+)
+testGuesses = to_hours(blended_test_log)
 
 output = pd.DataFrame({
     "project_id": realTestData["project_id"],
