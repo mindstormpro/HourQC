@@ -39,7 +39,13 @@ Current Best Score: 0.66468 with
         verbose = 0,
         l2_leaf_reg = 3.0,
     )
+}
+weights = {
+    "lgbm": 0.4,
+    "hgbr": 0.3,
+    "catb": 0.3
 }```
+
 
 Just run the file `predict.py` like any other python file, it'll read the `test.csv` and `train.csv` in the current working directory (realistically the same directory the script is in), and it'll put it's predictions in `predictions.csv`!
 
