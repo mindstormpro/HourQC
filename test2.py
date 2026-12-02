@@ -3,6 +3,7 @@
 from typing import Any
 import pandas as pd
 import lightgbm
+import catboost
 import numpy
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -144,12 +145,22 @@ def getModels(seed: int = 67):
             min_samples_leaf = 18, 
             max_features = 0.61, 
             loss = "squared_error"  
+        ),
+        "catb": catboost.CatBoostRegressor(
+            iterations = 400,
+            learning_rate = 0.08,
+            depth = 5,
+            random_seed = seed,
+            loss_function = "RMSE",
+            verbose = 0,
+            l2_leaf_reg = 3.0,
         )
     }
 
 weights: dict[str, float] = {
-    "lgbm": 0.65,
-    "hgbr": 0.35
+    "lgbm": 0,
+    "hgbr": 0,
+    "catb": 1
 }
 kf = KFold(n_splits=5, shuffle=True, random_state=67)
 oof: dict[str, numpy.ndarray] = {key: numpy.zeros(len(x)) for key in weights}
