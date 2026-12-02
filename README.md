@@ -1,6 +1,6 @@
 # HourQC!
-HourQC is a simple prediction bot for week 1 of [Hack Club Haggle!](https://haggle.hackclub.com)
-It uses `sklearn` with it's `RandomForestRegressor` to take it's best guess on how many hours a project actually took based on some project info.  
+HourQC is a ~~simple-ish~~ prediction bot for week 1 of [Hack Club Haggle!](https://haggle.hackclub.com)
+It uses 
 Right now it completely ignores string inputs, and only processes numbers and booleans, but it still works well!  
 Current Best Score: 0.6607037393938242 with:
     n_estimators= 215, 

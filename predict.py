@@ -2,6 +2,7 @@
 import lightgbm
 from pandas.core.frame import DataFrame
 import lightgbm as lgbm
+import catboost
 import pandas as pd
 import numpy
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -156,6 +157,15 @@ def getModels(seed: int = 67):
             min_samples_leaf = 18, 
             max_features = 0.61, 
             loss = "squared_error"  
+        ),
+        "catb": catboost.CatBoostRegressor(
+            iterations = 400,
+            learning_rate = 0.08,
+            depth = 5,
+            random_seed = seed,
+            loss_function = "RMSE",
+            verbose = 0,
+            l2_leaf_reg = 3.0,
         )
     }
 
